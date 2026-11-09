@@ -68,12 +68,12 @@ function pathQuill(len, wid) {
   return p;
 }
 
-// Broad petal that narrows to a pointed, slightly curled tip (lotus).
-function pathLotus(len, wid, bend) {
+// Broad, smooth, egg-shaped petal that ends in a soft point (tulip).
+function pathTulip(len, wid, bend) {
   const p = new Path2D();
   p.moveTo(0, 0);
-  p.bezierCurveTo(-wid * 1.55, -len * 0.16, -wid * 1.4, -len * 0.62, bend, -len);
-  p.bezierCurveTo(wid * 1.4 + bend * 0.4, -len * 0.62, wid * 1.55, -len * 0.16, 0, 0);
+  p.bezierCurveTo(-wid * 1.9, -len * 0.1, -wid * 1.15, -len * 0.7, bend, -len);
+  p.bezierCurveTo(wid * 1.15 + bend * 0.4, -len * 0.7, wid * 1.9, -len * 0.1, 0, 0);
   p.closePath();
   return p;
 }
@@ -83,7 +83,7 @@ function petal(ctx, K, len, wid, c1, c2, shape, i = 0, opt = {}) {
   const P =
     shape === "ruffle" ? pathRuffle(len, wid, opt.lobes || 4, opt.amp ?? 0.06, i)
       : shape === "lance" ? pathLance(len, wid, vr(i, 1) * wid * 0.35)
-        : shape === "lotus" ? pathLotus(len, wid, vr(i, 2) * wid * 0.3)
+        : shape === "tulip" ? pathTulip(len, wid, vr(i, 2) * wid * 0.12)
           : pathQuill(len, wid);
 
   const g = ctx.createLinearGradient(0, 0, 0, -len);
@@ -95,7 +95,7 @@ function petal(ctx, K, len, wid, c1, c2, shape, i = 0, opt = {}) {
   ctx.shadowColor = "transparent";
   ctx.shadowBlur = 0;
 
-  const sh = shape === "lotus" ? 0.55 : 1; // lotus petals are shaded more lightly so the colour stays bright
+  const sh = shape === "tulip" ? 0.55 : 1; // tulip petals are shaded more lightly so the colour stays bright
   ctx.save();
   ctx.clip(P);
   const cup = ctx.createLinearGradient(-wid * 1.4, 0, wid * 1.4, 0);
@@ -115,28 +115,28 @@ function petal(ctx, K, len, wid, c1, c2, shape, i = 0, opt = {}) {
 
   const tip = ctx.createLinearGradient(0, -len * 0.55, 0, -len * 1.05);
   tip.addColorStop(0, "rgba(255,255,255,0)");
-  tip.addColorStop(1, `rgba(255,255,255,${shape === "lotus" ? 0.08 : 0.22})`);
+  tip.addColorStop(1, `rgba(255,255,255,${shape === "tulip" ? 0.08 : 0.22})`);
   ctx.fillStyle = tip;
   ctx.fillRect(-wid * 1.6, -len * 1.2, wid * 3.2, len * 0.7);
 
   ctx.lineWidth = 0.55;
   ctx.strokeStyle = rgba(K.d, shape === "ruffle" ? 0.2 : 0.26);
-  const veins = shape === "quill" || shape === "lotus" ? 1 : 2;
+  const veins = shape === "quill" || shape === "tulip" ? 1 : 2;
   for (let v = -veins; v <= veins; v++) {
     ctx.beginPath();
     ctx.moveTo(0, -len * 0.06);
     ctx.quadraticCurveTo(v * wid * 0.55, -len * 0.5, v * wid * 0.4, -len * (shape === "ruffle" ? 0.86 : 0.9));
     ctx.stroke();
   }
-  if (shape === "lance" || shape === "lotus") {
-    ctx.strokeStyle = shape === "lotus" ? "rgba(255,240,200,.3)" : "rgba(255,255,255,.35)";
+  if (shape === "lance" || shape === "tulip") {
+    ctx.strokeStyle = shape === "tulip" ? "rgba(255,240,200,.3)" : "rgba(255,255,255,.35)";
     ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.moveTo(0, -len * 0.1);
     ctx.lineTo(0, -len * 0.82);
     ctx.stroke();
   }
-  ctx.strokeStyle = `rgba(255,255,255,${shape === "lotus" ? 0.12 : 0.28})`; // light catching the inside of the rim
+  ctx.strokeStyle = `rgba(255,255,255,${shape === "tulip" ? 0.12 : 0.28})`; // light catching the inside of the rim
   ctx.lineWidth = 2.2;
   ctx.stroke(P);
   ctx.restore();
@@ -186,17 +186,43 @@ function stamens(ctx, n, r, core) {
 
 function draw(ctx, type, K) {
   const { l, m, d, core } = K;
-  if (type === "Lotus") {
-    // Pointed petals in tight rings: golden near the heart, deepening to the colour's darkest shade at the tips.
-    layer(ctx, K, 14, 3, 46, 9.6, m, d, 0, "lotus");
-    layer(ctx, K, 12, 3, 40, 9.2, l, d, 0.22, "lotus");
-    layer(ctx, K, 11, 2, 34, 8.6, m, d, 0.1, "lotus");
-    layer(ctx, K, 9, 2, 27, 7.8, l, m, 0.4, "lotus");
-    layer(ctx, K, 7, 1, 20, 6.8, l, m, 0.2, "lotus");
-    layer(ctx, K, 5, 0, 13, 5.6, l, l, 0.6, "lotus");
-    dot(ctx, 0, 0, 3.6, rgba(d, 0.55));
-    dot(ctx, 0, 0, 2.6, core);
-    dot(ctx, -0.7, -0.8, 0.9, "rgba(255,255,255,.7)");
+  if (type === "Tulip") {
+    // An open tulip seen from above: three pointed outer petals, three inner ones in the gaps between them,
+    // a golden star at the base of the cup and a ring of dark stamens in the heart.
+    layer(ctx, K, 3, 3, 46, 13, d, m, 0.5, "tulip");
+    layer(ctx, K, 3, 3, 46, 13.5, m, l, 0.5 + Math.PI / 3, "tulip");
+    layer(ctx, K, 3, 2, 39, 11.5, m, l, 0.5, "tulip");
+    layer(ctx, K, 3, 2, 34, 10, l, l, 0.5 + Math.PI / 3, "tulip");
+    // a pale, golden star at the base of the cup, like the throat of a real tulip
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const a = (i * TAU) / 12 + 0.5, r = i % 2 ? 4.5 : 12;
+      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fillStyle = rgba(core, 0.4);
+    ctx.fill();
+    ctx.restore();
+    for (let i = 0; i < 6; i++) {
+      const a = (i * TAU) / 6 + 0.9;
+      ctx.strokeStyle = "rgba(240,235,200,.9)";
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * 7, Math.sin(a) * 7);
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(Math.cos(a) * 7.4, Math.sin(a) * 7.4);
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 2.8, 1.2, 0, 0, TAU);
+      ctx.fillStyle = "#2E2014";
+      ctx.fill();
+      ctx.restore();
+    }
+    dot(ctx, 0, 0, 2.2, core);
+    dot(ctx, -0.6, -0.7, 0.7, "rgba(255,255,255,.7)");
   } else if (type === "Lily") {
     layer(ctx, K, 3, 3, 44, 14, d, l, 0, "lance");
     layer(ctx, K, 3, 3, 42, 14.5, d, l, Math.PI / 3, "lance");
@@ -439,11 +465,10 @@ export function curlyLeaf(ctx, len, wid, c1, c2, seed = 0) {
   ctx.stroke(P);
 }
 
-// Each flower keeps its own foliage: deep curly leaves for the lotus, long arching blades for the lily,
-// toothed oval leaves for the rose and pointed serrated leaves for the dahlia.
+// The tulip, lily, rose and dahlia are shown without any foliage; the leaf drawing code stays in case one is wanted back.
 const FOLIAGE = {
-  // The lotus has no small leaves among its blooms: only the big, deep green, curly leaves in the collar round the base.
-  Lotus: { curly: true, bare: true, bloomK: 0.62, collarK: 1.3, cols: [["#2D6618", "#78B636"], ["#37751E", "#8DC443"]], len: 86, wid: [22, 24, 26], cLen: 92, cWid: 27, tintK: 0.5 },
+  // Tulips have no leaves at all, just blooms.
+  Tulip: { noLeaves: true, bloomK: 0.85, tintK: 0.5 },
   Lily: { noLeaves: true, cols: [["#3F7D2B", "#86BE4B"], ["#4F8C32", "#9ACB59"]], len: 82, wid: [12, 13.5, 15], o: { curve: 0.1, taper: 0.9 }, cLen: 86, cWid: 15, cO: { curve: 0.14, taper: 0.9 } },
   Rose: { noLeaves: true, cols: [["#3E7527", "#7FB347"], ["#4E8A2E", "#97C85A"]], len: 80, wid: [17, 19, 21], o: { serr: 0.12, taper: 0.7 }, cLen: 84, cWid: 24, cO: { serr: 0.14, curve: 0.04, taper: 0.7 } },
   Dahlia: { noLeaves: true, cols: [["#56882B", "#9ECB52"], ["#6F9E36", "#B8DA68"]], len: 86, wid: [15, 17, 19], o: { serr: 0.18, taper: 0.85 }, cLen: 88, cWid: 21, cO: { serr: 0.2, curve: 0.06, taper: 0.85 } },
@@ -506,7 +531,7 @@ export function buildSprites(type, colorName) {
     ctx.translate(S / 2, S / 2 + 20 * U);
     ctx.scale(U, U);
     ctx.rotate(v * 2.1);
-    petal(ctx, { l: pl, m: pm, d: pd, core, edge: rgba(mix(pd, false, 0.55), 0.45) }, 40, type === "Lotus" ? 11 : 13, pd, pl, type === "Lotus" ? "lotus" : "ruffle", v, { lobes: 5, amp: 0.05 });
+    petal(ctx, { l: pl, m: pm, d: pd, core, edge: rgba(mix(pd, false, 0.55), 0.45) }, 40, type === "Tulip" ? 11 : 13, pd, pl, type === "Tulip" ? "tulip" : "ruffle", v, { lobes: 5, amp: 0.05 });
     p.push(c);
   }
   const { l, c } = buildFoliage(type);

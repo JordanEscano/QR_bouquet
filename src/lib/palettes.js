@@ -1,5 +1,5 @@
-// Lotus replaces Peony; the rest keep their place.
-export const FLOWERS = ["Lotus", "Lily", "Rose", "Dahlia"];
+// Tulip replaces Lotus; the rest keep their place.
+export const FLOWERS = ["Tulip", "Lily", "Rose", "Dahlia"];
 
 // shades = [light, mid, dark]
 export const COLORS = {
