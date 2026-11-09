@@ -1,0 +1,30 @@
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Figtree:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-hand: "Caveat", "Segoe Print", "Bradley Hand", cursive;
+  --color-ink: #3b2a1d;
+  --color-muted: #8a7d74;
+  --color-line: #efe7e0;
+  --color-sun: #c8741a;
+  --color-peach: #fcefe2;
+}
+
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* Butterflies beat their wings; their circling flight is driven from Butterfly.jsx. */
+@keyframes flap {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0.3); }
+}
+.butterfly .wings { transform-origin: 30px 24px; animation: flap 0.34s ease-in-out infinite alternate; }
+
+@media (prefers-reduced-motion: reduce) {
+  .butterfly .wings { animation: none; }
+}
