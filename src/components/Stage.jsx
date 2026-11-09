@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { W, H, render } from "../lib/scene";
 
 const DURATION = 2.4; // seconds for QR <-> bouquet
-const IDLE_SPIN = 0.3; // radians per second the bouquet turns by itself
+const IDLE_SPIN = 0.18; // radians per second the bouquet turns by itself
 const DRAG_SPEED = 0.009; // radians of turn per pixel dragged
 const TAU = Math.PI * 2;
 

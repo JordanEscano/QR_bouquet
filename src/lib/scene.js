@@ -3,9 +3,12 @@ import { hash, mulberry32 } from "./rng";
 export const W = 520;
 export const H = 580;
 const QR = { x: 40, y: 70, s: 440 };
-const D = { cx: 260, cy: 290, rx: 190, ry: 158 }; // cy: how low the bouquet sits; raise it to show more of the pot, lower it to hide more
+const D = { cx: 260, cy: 266, rx: 190, ry: 158 }; // cy: how low the bouquet sits; raise it to show more of the pot, lower it to hide more
 const SHELLS = [1, 0.9, 0.8]; // three layers of flowers, so the dome is deep and full
 const VASE_COLS = 18; // motifs around the vase
+const VASE_EXTRA = 8; // extra pot height in pixels (0 = the old short pot); keep it small so the base stays clear of the caption pill under the canvas
+const VASE_K = (76 + VASE_EXTRA) / 76; // stretches the lace pattern rows to fit the taller pot
+const vy = (y) => 394 + (y - 394) * VASE_K;
 const COBALT = "#2f5be0";
 const TAU = Math.PI * 2;
 
@@ -179,8 +182,8 @@ function finders(ctx, sc, alpha) {
 function vasePath(ctx) {
   ctx.beginPath();
   ctx.moveTo(208, 372);
-  ctx.lineTo(206, 486);
-  ctx.quadraticCurveTo(260, 508, 314, 486);
+  ctx.lineTo(206, 486 + VASE_EXTRA);
+  ctx.quadraticCurveTo(260, 508 + VASE_EXTRA, 314, 486 + VASE_EXTRA);
   ctx.lineTo(312, 372);
   ctx.closePath();
 }
@@ -218,21 +221,21 @@ function rosette(ctx) {
 // A short cylinder vase: blue bands top and bottom, a lace-like blue-and-white pattern between.
 // The pattern wraps around the cylinder and turns with `yaw`; the light stays put, so it really looks like it rotates.
 function vase(ctx, yaw = 0) {
-  const floor = ctx.createRadialGradient(260, 503, 4, 260, 503, 100);
+  const floor = ctx.createRadialGradient(260, 503 + VASE_EXTRA, 4, 260, 503 + VASE_EXTRA, 100);
   floor.addColorStop(0, "rgba(20,23,31,.16)");
   floor.addColorStop(1, "rgba(20,23,31,0)");
   ctx.save();
-  ctx.translate(0, 503);
+  ctx.translate(0, 503 + VASE_EXTRA);
   ctx.scale(1, 0.12);
-  ctx.translate(0, -503);
+  ctx.translate(0, -(503 + VASE_EXTRA));
   ctx.fillStyle = floor;
   ctx.beginPath();
-  ctx.arc(260, 503, 100, 0, TAU);
+  ctx.arc(260, 503 + VASE_EXTRA, 100, 0, TAU);
   ctx.fill();
   ctx.restore();
   ctx.fillStyle = "rgba(20,23,31,.16)";
   ctx.beginPath();
-  ctx.ellipse(260, 500, 58, 5, 0, 0, TAU);
+  ctx.ellipse(260, 500 + VASE_EXTRA, 58, 5, 0, 0, TAU);
   ctx.fill();
 
   ctx.fillStyle = "#E8EDF7";
@@ -253,11 +256,11 @@ function vase(ctx, yaw = 0) {
 
   ctx.fillStyle = COBALT;
   ctx.fillRect(200, 382, 120, 12);
-  ctx.fillRect(200, 470, 120, 14);
+  ctx.fillRect(200, 470 + VASE_EXTRA, 120, 14);
 
   ctx.strokeStyle = "#8CA3CF";
   ctx.lineWidth = 0.8;
-  for (const y of [399, 420, 440, 460]) {
+  for (const y of [399, 420, 440, 460].map(vy)) {
     ctx.beginPath();
     ctx.moveTo(200, y);
     ctx.lineTo(320, y);
@@ -267,7 +270,7 @@ function vase(ctx, yaw = 0) {
   ctx.fillStyle = "#5C7DB8";
   ctx.lineWidth = 1.4;
   const step = TAU / VASE_COLS;
-  [410, 430, 450].forEach((y, row) => {
+  [410, 430, 450].map(vy).forEach((y, row) => {
     for (let i = 0; i < VASE_COLS; i++) {
       const a = i * step + (row % 2) * step * 0.5 + yaw; // angle round the vase; 0 = facing you
       const c = Math.cos(a);
@@ -289,7 +292,7 @@ function vase(ctx, yaw = 0) {
   shade.addColorStop(0.78, "rgba(20,40,110,0)");
   shade.addColorStop(1, "rgba(20,40,110,.32)");
   ctx.fillStyle = shade;
-  ctx.fillRect(200, 372, 120, 140);
+  ctx.fillRect(200, 372, 120, 140 + VASE_EXTRA);
 
   // glaze: a soft vertical highlight, a faint kicker on the far side, and shading toward the foot
   const gloss = ctx.createLinearGradient(222, 0, 238, 0);
@@ -297,18 +300,18 @@ function vase(ctx, yaw = 0) {
   gloss.addColorStop(0.45, "rgba(255,255,255,.6)");
   gloss.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = gloss;
-  ctx.fillRect(222, 380, 16, 104);
+  ctx.fillRect(222, 380, 16, 104 + VASE_EXTRA);
   const kick = ctx.createLinearGradient(290, 0, 300, 0);
   kick.addColorStop(0, "rgba(255,255,255,0)");
   kick.addColorStop(0.5, "rgba(255,255,255,.28)");
   kick.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = kick;
-  ctx.fillRect(290, 384, 10, 96);
-  const foot = ctx.createLinearGradient(0, 466, 0, 500);
+  ctx.fillRect(290, 384, 10, 96 + VASE_EXTRA);
+  const foot = ctx.createLinearGradient(0, 466 + VASE_EXTRA, 0, 500 + VASE_EXTRA);
   foot.addColorStop(0, "rgba(20,40,110,0)");
   foot.addColorStop(1, "rgba(20,40,110,.24)");
   ctx.fillStyle = foot;
-  ctx.fillRect(200, 466, 120, 40);
+  ctx.fillRect(200, 466 + VASE_EXTRA, 120, 40);
   ctx.restore();
 
   vasePath(ctx);
