@@ -11,15 +11,11 @@ const readHash = () => Object.fromEntries(new URLSearchParams(location.hash.slic
 
 function Logo() {
   return (
-    <svg width="32" height="32" viewBox="-50 -50 100 100" aria-hidden="true">
-      <g fill="#D9822B">
-        {[[0, -26], [25, -8], [15, 21], [-15, 21], [-25, -8]].map(([x, y]) => (
-          <circle key={x} cx={x} cy={y} r="20" />
-        ))}
-      </g>
-      <circle r="14" fill="#F2C46D" />
-      <circle r="6" fill="#B8862B" />
-    </svg>
+    <img
+      src="/logo.png"
+      alt="Bloomcode Logo"
+      className="h-10 w-10 object-contain"
+    />
   );
 }
 
@@ -123,8 +119,8 @@ export default function App() {
                 <Butterfly color="#ffffff" stroke="#d9cec5" start={3.9} speed={-0.27} />
               </div>
             )}
-            <p className="pointer-events-none absolute inset-x-0 bottom-1 z-30 m-0 flex justify-center">
-              <span className="whitespace-nowrap rounded-full bg-white px-5 py-1.5 font-hand text-xl leading-tight text-muted sm:px-6 sm:py-2 sm:text-[22px] shadow-[0_4px_18px_rgba(80,50,20,.14)]">
+            <p className="pointer-events-none relative z-30 m-0 flex justify-center px-1 sm:absolute sm:inset-x-0 sm:bottom-1 sm:px-0">
+              <span className="max-w-full rounded-full bg-white px-5 py-1.5 text-center font-hand text-lg leading-tight text-muted min-[380px]:text-xl sm:whitespace-nowrap sm:px-6 sm:py-2 sm:text-[22px] shadow-[0_4px_18px_rgba(80,50,20,.14)]">
                 {mode === "qr" ? "Tap the code to gather a bouquet" : "Tap the bouquet to bloom a QR code"}
               </span>
             </p>

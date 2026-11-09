@@ -373,13 +373,6 @@ export function render(ctx, sc, sp, t, time, k, bg, yaw = 0) {
 
   // The vase rises into place first; the flowers then build up over its rim.
   const qv = inOut(clamp(t / 0.4));
-  if (qv > 0) {
-    ctx.save();
-    ctx.globalAlpha = qv;
-    ctx.translate(0, (1 - qv) * 50);
-    vase(ctx, yaw);
-    ctx.restore();
-  }
 
   const cs = Math.cos(yaw), sn = Math.sin(yaw);
   const rec = [];
@@ -409,25 +402,47 @@ export function render(ctx, sc, sp, t, time, k, bg, yaw = 0) {
       rec.push([depth + it.n * 0.05, x, y, size, it.rot + (1 - pe) * it.spin * 2, 0, (it.n > 0 ? 0 : 3) + it.v, 1]);
     } else {
       const L = (1 - pe) * (it.n * 0.5 + 0.5) + pe * clamp(0.35 + 0.45 * z3 + uy * 0.12 - (1 - sf) * 3 + it.n * 0.2);
-      rec.push([depth, x, y, size, it.rot + pe * it.spin, L < 0.3 ? 2 : L > 0.75 ? 1 : 0, it.v, 0]);
+      if (sp.tilt) {
+        // Tulips: every cup points straight out of the bouquet, so it is seen down its length in the middle of the dome
+        // and side-on near the edges; pick the sprite drawn from the nearest angle.
+        const ang = Math.acos(clamp(z3, -1, 1));
+        let lv = 0;
+        for (let q = 1; q < sp.tilt.length; q++) if (Math.abs(ang - sp.tilt[q]) < Math.abs(ang - sp.tilt[lv])) lv = q;
+        rec.push([depth, x, y, size, Math.atan2(x3, uy) * pe + (1 - pe) * (it.rot + it.spin * 2), (L < 0.3 ? 2 : L > 0.75 ? 1 : 0) + 3 * lv, it.v, 0]);
+      } else rec.push([depth, x, y, size, it.rot + pe * it.spin, L < 0.3 ? 2 : L > 0.75 ? 1 : 0, it.v, 0]);
     }
   }
   rec.sort((a, b) => a[0] - b[0]);
 
-  const lc = layerCtx(W * k, H * k);
-  lc.imageSmoothingQuality = k < 1 ? "high" : "low"; // small static previews get the slower, smoother downscale
   // Collar leaves at the front are drawn after the shading pass, so they stay fresh green rather than
   // taking on the dome's shadow; the ones behind the dome go through the shading with the flowers.
-  for (const [, x, y, s, r, tone, v, kind] of rec) {
-    if (kind === 3) continue;
-    const c = Math.cos(r) * k, n = Math.sin(r) * k;
-    lc.setTransform(c, n, -n, c, x * k, y * k);
-    if (kind === 2) lc.drawImage(sp.c[v], -s * 0.06, -s / 2, s, s);
-    else lc.drawImage(kind ? sp.l[v] : sp.f[tone * 4 + v], -s / 2, -s / 2, s, s);
+  const paintLayer = (list) => {
+    const lc = layerCtx(W * k, H * k);
+    lc.imageSmoothingQuality = k < 1 ? "high" : "low"; // small static previews get the slower, smoother downscale
+    for (const [, x, y, s, r, tone, v, kind] of list) {
+      if (kind === 3) continue;
+      const c = Math.cos(r) * k, n = Math.sin(r) * k;
+      lc.setTransform(c, n, -n, c, x * k, y * k);
+      if (kind === 2) lc.drawImage(sp.c[v], -s * 0.06, -s / 2, s, s);
+      else lc.drawImage(kind ? sp.l[v] : sp.f[tone * 4 + v], -s / 2, -s / 2, s, s);
+    }
+    if (t > 0.02) lighting(lc, k, clamp(t * 1.5), sp.tint);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(LAY, 0, 0);
+  };
+  // The flowers on the far side of the bouquet go down first, then the vase, then everything on the near side,
+  // so the vase stands in the heart of the bouquet instead of looking tucked away behind all of it.
+  const far = (r) => r[7] === 0 && r[0] < 0;
+  paintLayer(rec.filter(far));
+  if (qv > 0) {
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.save();
+    ctx.globalAlpha = qv;
+    ctx.translate(0, (1 - qv) * 50);
+    vase(ctx, yaw);
+    ctx.restore();
   }
-  if (t > 0.02) lighting(lc, k, clamp(t * 1.5), sp.tint);
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(LAY, 0, 0);
+  paintLayer(rec.filter((r) => !far(r)));
   for (const [, x, y, s, r, , v, kind] of rec) {
     if (kind !== 3) continue;
     const c = Math.cos(r) * k, n = Math.sin(r) * k;
