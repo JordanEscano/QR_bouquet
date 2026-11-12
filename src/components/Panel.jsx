@@ -34,11 +34,11 @@ const ImageIcon = () => (
     <path d="m4 17 5-4.5 3.5 3L15 13l5 4.5" />
   </svg>
 );
-const outline = `flex min-h-14 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-2xl border border-line bg-white px-2 text-base sm:gap-2.5 sm:text-[17px] font-medium text-ink transition-colors hover:bg-peach/60 ${focus}`;
+const outline = `flex min-h-14 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-2xl border border-line bg-card px-2 text-base sm:gap-2.5 sm:text-[17px] font-medium text-ink transition-colors hover:bg-peach/60 ${focus}`;
 
 export default function Panel({ draft, onDraft, problem, flower, onFlower, color, onColor, onFile, onCopy, onDownload }) {
   return (
-    <aside className="flex w-full max-w-[460px] flex-col rounded-[28px] border border-line bg-white p-3.5 shadow-[0_10px_36px_rgba(80,50,20,.12)]">
+    <aside className="flex w-full min-[1000px]:mt-20 max-w-[460px] flex-col rounded-[28px] border border-line bg-card p-3.5 shadow-[0_10px_36px_rgba(80,50,20,.12)]">
       <div className="relative">
         <label htmlFor="source" className="sr-only">Link or text</label>
         <input
@@ -50,7 +50,7 @@ export default function Panel({ draft, onDraft, problem, flower, onFlower, color
           onChange={(e) => onDraft(e.target.value)}
           aria-invalid={!!problem}
           aria-describedby={problem ? "problem" : undefined}
-          className={`min-h-12 w-full rounded-full border border-line bg-white pl-5 pr-14 text-[17px] text-ink placeholder:text-muted ${focus}`}
+          className={`min-h-12 w-full rounded-full border border-line bg-paper pl-5 pr-14 text-[17px] text-ink placeholder:text-muted ${focus}`}
         />
         <label
           title="Read from a QR image"
@@ -61,7 +61,7 @@ export default function Panel({ draft, onDraft, problem, flower, onFlower, color
           <input type="file" accept="image/*" className="sr-only" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
         </label>
       </div>
-      {problem && <p id="problem" role="alert" className="mx-4 mt-2 text-sm text-[#b42318]">{problem}</p>}
+      {problem && <p id="problem" role="alert" className="mx-4 mt-2 text-sm text-danger">{problem}</p>}
 
       <hr className={rule} />
 

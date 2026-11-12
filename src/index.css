@@ -1,6 +1,9 @@
 @import url("https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Figtree:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 
+/* Tailwind's dark: variant follows the "dark" class on <html> (set by App.jsx), not the system setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
   --font-hand: "Caveat", "Segoe Print", "Bradley Hand", cursive;
@@ -9,12 +12,29 @@
   --color-line: #efe7e0;
   --color-sun: #c8741a;
   --color-peach: #fcefe2;
+  --color-paper: #ffffff; /* page */
+  --color-card: #ffffff; /* panel, caption pill */
+  --color-danger: #b42318;
+}
+
+/* Dark mode: App.jsx puts the "dark" class on <html>. Every colour above is a variable, so the utilities follow. */
+:root.dark {
+  color-scheme: dark;
+  --color-ink: #f3e9e0;
+  --color-muted: #a99b90;
+  --color-line: #372b21;
+  --color-sun: #f0a24a;
+  --color-peach: #3b2a1b;
+  --color-paper: #15110e;
+  --color-card: #201a14;
+  --color-danger: #ff8f84;
 }
 
 body {
   margin: 0;
-  background: #fff;
+  background: var(--color-paper);
   color: var(--color-ink);
+  transition: background-color 0.4s, color 0.4s;
   font-family: var(--font-sans);
 }
 
@@ -25,6 +45,32 @@ body {
 }
 .butterfly .wings { transform-origin: 30px 24px; animation: flap 0.34s ease-in-out infinite alternate; }
 
+/* Night: the butterflies swap for fireflies. The loop itself is driven from Firefly.jsx. */
+@keyframes swap-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* Fade each butterfly/firefly in by itself. Fading a wrapper around them would trap them all behind the bouquet. */
+.butterfly, .firefly { animation: swap-in 1.2s ease-out backwards; }
+
+/* Each firefly blinks on its own beat: a quick flare, a short hold, then a slow fade. `screen` blending makes the light
+   add to whatever is behind it (dark sky, petals), so it reads as light rather than as a coloured dot. */
+.firefly { mix-blend-mode: screen; }
+@keyframes glow {
+  0%, 100% { opacity: 0.12; transform: scale(0.6); }
+  30%, 50% { opacity: 1; transform: scale(1); }
+  80% { opacity: 0.3; transform: scale(0.75); }
+}
+@keyframes glow-lamp {
+  0%, 100% { opacity: 0.2; }
+  30%, 50% { opacity: 1; }
+  80% { opacity: 0.35; }
+}
+.firefly .fg-halo, .firefly .fg-glow { transform-origin: 12px 12px; animation: glow 2.6s ease-in-out infinite; }
+.firefly .fg-lamp { animation: glow-lamp 2.6s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   .butterfly .wings { animation: none; }
+  .butterfly, .firefly { animation: none; }
+  .firefly .fg-halo, .firefly .fg-glow, .firefly .fg-lamp { animation: none; }
 }

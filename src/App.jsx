@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Stage from "./components/Stage";
 import Panel from "./components/Panel";
 import Butterfly from "./components/Butterfly";
+import Firefly from "./components/Firefly";
 import { buildMatrix, decodeFile } from "./lib/qr";
 import { buildScene } from "./lib/scene";
 import { buildSprites } from "./lib/sprites";
@@ -19,6 +20,67 @@ function Logo() {
   );
 }
 
+// One round button: it shows the sun in light mode; click it and the sun turns into a half moon (and back again).
+function ThemeToggle({ dark, onToggle }) {
+  const icon = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
+  const swap = "absolute size-[22px] transition-all duration-500 ease-out motion-reduce:transition-none";
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={dark}
+      aria-label="Dark mode"
+      title={dark ? "Switch to light mode" : "Switch to dark mode"}
+      onClick={onToggle}
+      className="relative grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-card text-sun transition-colors hover:bg-peach focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun"
+    >
+      <svg {...icon} className={`${swap} ${dark ? "rotate-90 scale-50 opacity-0" : "rotate-0 scale-100 opacity-100"}`}>
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" />
+      </svg>
+      <svg {...icon} className={`${swap} ${dark ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-50 opacity-0"}`}>
+        <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />
+      </svg>
+    </button>
+  );
+}
+
+// Fireflies for the night: each has its own loop, speed and blink so they never move or glow together.
+// Spread by simple formulas so the pattern looks random but is the same on every load.
+const ORBITING = Array.from({ length: 12 }, (_, i) => ({
+  phase: (i * 2.399) % 6.283, // golden-angle spacing around the loop
+  speed: (0.18 + ((i * 7) % 11) * 0.025) * (i % 2 ? -1 : 1),
+  rx: 0.38 + ((i * 5) % 9) * 0.018,
+  ry: 0.09 + ((i * 3) % 7) * 0.016,
+  tilt: -0.28 + ((i * 4) % 8) * 0.04,
+  cy: 0.3 + ((i * 3) % 8) * 0.025,
+  blink: 2 + ((i * 5) % 7) * 0.35,
+  delay: (i * 1.37) % 4,
+  tone: [0, 1, 0, 2, 1, 0][i % 6],
+}));
+// Scattered ones wander over the whole stage; most drift in front of the flowers, a few behind.
+const SCATTERED = Array.from({ length: 14 }, (_, i) => ({
+  wander: true,
+  front: i % 4 !== 3,
+  phase: 0.7 + i * 1.913,
+  ax: 0.3 + ((i * 3) % 5) * 0.04,
+  ay: 0.3 + ((i * 2) % 5) * 0.05,
+  fx: 0.12 + ((i * 7) % 9) * 0.02,
+  fy: 0.1 + ((i * 5) % 8) * 0.022,
+  blink: 2 + ((i * 3) % 7) * 0.4,
+  delay: (i * 1.9) % 4,
+  tone: [1, 0, 0, 1, 2, 0, 1][i % 7],
+}));
+const FIREFLIES = [...ORBITING, ...SCATTERED];
+
+const readTheme = () => {
+  try {
+    const saved = localStorage.getItem("bloomcode-theme");
+    if (saved === "dark" || saved === "light") return saved === "dark";
+  } catch { /* storage can be blocked; fall through to the system setting */ }
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+};
+
 export default function App() {
   const init = useRef(readHash()).current;
   const [draft, setDraft] = useState(init.d || "https://example.com");
@@ -26,6 +88,7 @@ export default function App() {
   const [flower, setFlower] = useState(FLOWERS.includes(init.f) ? init.f : FLOWERS[0]);
   const [color, setColor] = useState(COLORS[init.c] ? init.c : "Marigold");
   const [mode, setMode] = useState(init.v === "qr" ? "qr" : "bouquet");
+  const [dark, setDark] = useState(readTheme);
   const [toast, setToast] = useState("");
   const [fileError, setFileError] = useState("");
   const [drag, setDrag] = useState(false);
@@ -55,6 +118,12 @@ export default function App() {
   useEffect(() => {
     history.replaceState(null, "", "#" + new URLSearchParams({ d: value, f: flower, c: color, v: mode }));
   }, [value, flower, color, mode]);
+
+  // The theme is a class on <html>; index.css turns it into colours. It is applied before paint so there is no flash.
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+    try { localStorage.setItem("bloomcode-theme", dark ? "dark" : "light"); } catch { /* ignore */ }
+  }, [dark]);
 
   const say = (msg) => {
     setToast(msg);
@@ -97,9 +166,10 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-white">
-      <header className="flex items-center px-6 pt-6 md:px-12">
+    <div className="min-h-screen bg-paper transition-colors duration-500">
+      <header className="flex items-center justify-between px-6 pt-6 md:px-12">
         <div className="flex items-center gap-2.5 text-lg font-bold"><Logo />Bloomcode</div>
+        <ThemeToggle dark={dark} onToggle={() => setDark((d) => !d)} />
       </header>
 
       <main className="flex flex-wrap items-start justify-center gap-10 px-6 pb-16 pt-2 md:px-12">
@@ -114,13 +184,19 @@ export default function App() {
             <Stage ref={stage} scene={good.current} sprites={sprites} mode={mode} onToggle={() => setMode((m) => (m === "qr" ? "bouquet" : "qr"))} />
             </div>
             {mode === "bouquet" && (
-              <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[520/580]" aria-hidden="true">
-                <Butterfly color={COLORS[color].dot} start={0.6} speed={0.34} />
-                <Butterfly color="#ffffff" stroke="#d9cec5" start={3.9} speed={-0.27} />
+              <div key={dark ? "night" : "day"} className="pointer-events-none absolute inset-x-0 top-0 aspect-[520/580]" aria-hidden="true">
+                {dark ? (
+                  FIREFLIES.map((f, i) => <Firefly key={i} {...f} />)
+                ) : (
+                  <>
+                    <Butterfly color={COLORS[color].dot} start={0.6} speed={0.34} />
+                    <Butterfly color="#ffffff" stroke="#d9cec5" start={3.9} speed={-0.27} />
+                  </>
+                )}
               </div>
             )}
             <p className="pointer-events-none relative z-30 m-0 flex justify-center px-1 sm:absolute sm:inset-x-0 sm:bottom-1 sm:px-0">
-              <span className="max-w-full rounded-full bg-white px-5 py-1.5 text-center font-hand text-lg leading-tight text-muted min-[380px]:text-xl sm:whitespace-nowrap sm:px-6 sm:py-2 sm:text-[22px] shadow-[0_4px_18px_rgba(80,50,20,.14)]">
+              <span className="max-w-full rounded-full bg-card px-5 py-1.5 text-center font-hand text-lg leading-tight text-muted min-[380px]:text-xl sm:whitespace-nowrap sm:px-6 sm:py-2 sm:text-[22px] shadow-[0_4px_18px_rgba(80,50,20,.14)] dark:shadow-[0_4px_18px_rgba(0,0,0,.5)]">
                 {mode === "qr" ? "Tap the code to gather a bouquet" : "Tap the bouquet to bloom a QR code"}
               </span>
             </p>
@@ -135,7 +211,7 @@ export default function App() {
       </main>
 
       <div role="status" aria-live="polite" className="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2">
-        {toast && <div className="rounded-full bg-ink px-5 py-3 text-sm font-medium text-white shadow-lg">{toast}</div>}
+        {toast && <div className="rounded-full bg-ink px-5 py-3 text-sm font-medium text-paper shadow-lg">{toast}</div>}
       </div>
     </div>
   );
