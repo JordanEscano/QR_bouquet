@@ -6,6 +6,77 @@ const IDLE_SPIN = 0.18; // radians per second the bouquet turns by itself
 const DRAG_SPEED = 0.009; // radians of turn per pixel dragged
 const TAU = Math.PI * 2;
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+// Turns the butterflies or fireflies that are flying over the stage right now into pictures, so the saved image can show
+// them exactly where they are on screen. Each one is a little <svg>; it is copied with its animation frozen at the
+// current moment (wing flap, firefly glow) and drawn later onto the export canvas.
+async function snapshotFliers(box, width) {
+  if (!box) return [];
+  const pr = box.getBoundingClientRect();
+  if (!pr.width) return [];
+  const f = width / pr.width; // CSS pixels of the page -> pixels of the saved image
+  const list = await Promise.all(
+    [...box.children].map(async (el) => {
+      const svg = el.querySelector("svg");
+      if (!svg) return null;
+      const cs = getComputedStyle(el);
+      const r = svg.getBoundingClientRect();
+      const m = new DOMMatrixReadOnly(cs.transform === "none" ? undefined : cs.transform);
+      const glow = el.classList.contains("firefly");
+      const vb = svg.viewBox.baseVal;
+      const u = svg.width.baseVal.value / vb.width; // CSS pixels per unit of the svg's own drawing
+      const pad = glow ? 14 : 0; // a firefly's halo reaches past its box, and an image would clip it
+      const w = vb.width + 2 * pad, h = vb.height + 2 * pad;
+
+      const copy = svg.cloneNode(true);
+      copy.setAttribute("xmlns", SVG_NS);
+      copy.removeAttribute("style");
+      copy.setAttribute("viewBox", `${vb.x - pad} ${vb.y - pad} ${w} ${h}`);
+      copy.setAttribute("width", w * u);
+      copy.setAttribute("height", h * u);
+      // freeze whatever the CSS animations are doing right now
+      const sel = ".wings, .fg-halo, .fg-glow, .fg-lamp";
+      const live = svg.querySelectorAll(sel), frozen = copy.querySelectorAll(sel);
+      live.forEach((node, i) => {
+        const c = getComputedStyle(node);
+        frozen[i].setAttribute("style", `transform:${c.transform};transform-origin:${c.transformOrigin};opacity:${c.opacity}`);
+      });
+
+      const img = await new Promise((res) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = () => res(null);
+        im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+      });
+      if (!img) return null;
+      return {
+        img, w, h, glow,
+        x: (r.left + r.width / 2 - pr.left) * f,
+        y: (r.top + r.height / 2 - pr.top) * f,
+        rot: Math.atan2(m.b, m.a),
+        s: Math.hypot(m.a, m.b) * u * f,
+        alpha: Number.isFinite(parseFloat(cs.opacity)) ? parseFloat(cs.opacity) : 1,
+        front: (parseInt(cs.zIndex, 10) || 0) > 0, // in front of the bouquet, or slipping behind it
+      };
+    })
+  );
+  return list.filter(Boolean);
+}
+
+const paintFliers = (ctx, list) => {
+  for (const l of list) {
+    ctx.save();
+    ctx.globalAlpha = l.alpha;
+    ctx.globalCompositeOperation = l.glow ? "screen" : "source-over"; // fireflies add light, like on screen
+    ctx.translate(l.x, l.y);
+    ctx.rotate(l.rot);
+    ctx.scale(l.s, l.s);
+    ctx.drawImage(l.img, -l.w / 2, -l.h / 2, l.w, l.h);
+    ctx.restore();
+  }
+};
+
 const Stage = forwardRef(function Stage({ scene, sprites, mode, onToggle }, ref) {
   const canvas = useRef(null);
   const live = useRef({});
@@ -19,13 +90,29 @@ const Stage = forwardRef(function Stage({ scene, sprites, mode, onToggle }, ref)
   live.current = { scene, sprites, mode };
 
   useImperativeHandle(ref, () => ({
-    exportPng() {
+    // `fliers` is the box the butterflies or fireflies fly in (App.jsx passes it in the bouquet view).
+    // The saved image follows the current theme: the page colour behind it, and whichever fliers are out.
+    // how far the bouquet has turned, so a butterfly can land on a flower and turn with it
+    getYaw: () => yaw.current,
+    async exportPng(fliers) {
       const k = 2;
-      const off = document.createElement("canvas");
-      off.width = W * k;
-      off.height = H * k;
-      render(off.getContext("2d"), live.current.scene, live.current.sprites, tRef.current, performance.now(), k, "#ffffff", yaw.current);
-      return new Promise((res) => off.toBlob(res, "image/png"));
+      const bg = getComputedStyle(document.documentElement).getPropertyValue("--color-paper").trim() || "#ffffff";
+      const scene = document.createElement("canvas");
+      scene.width = W * k;
+      scene.height = H * k;
+      render(scene.getContext("2d"), live.current.scene, live.current.sprites, tRef.current, performance.now(), k, undefined, yaw.current);
+
+      const out = document.createElement("canvas");
+      out.width = W * k;
+      out.height = H * k;
+      const ctx = out.getContext("2d");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, out.width, out.height);
+      const list = await snapshotFliers(fliers, out.width);
+      paintFliers(ctx, list.filter((l) => !l.front)); // behind the bouquet first,
+      ctx.drawImage(scene, 0, 0);
+      paintFliers(ctx, list.filter((l) => l.front)); // then the ones in front of it
+      return new Promise((res) => out.toBlob(res, "image/png"));
     },
   }));
 

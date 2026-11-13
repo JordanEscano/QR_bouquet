@@ -93,6 +93,8 @@ export default function App() {
   const [fileError, setFileError] = useState("");
   const [drag, setDrag] = useState(false);
   const stage = useRef(null);
+  const getYaw = () => stage.current?.getYaw?.() ?? 0;
+  const fliers = useRef(null); // the box the butterflies / fireflies fly in (only there in the bouquet view)
   const good = useRef(null);
   const toastTimer = useRef();
 
@@ -141,7 +143,7 @@ export default function App() {
   };
 
   const download = async () => {
-    const blob = await stage.current?.exportPng();
+    const blob = await stage.current?.exportPng(fliers.current);
     if (!blob) return;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -184,19 +186,19 @@ export default function App() {
             <Stage ref={stage} scene={good.current} sprites={sprites} mode={mode} onToggle={() => setMode((m) => (m === "qr" ? "bouquet" : "qr"))} />
             </div>
             {mode === "bouquet" && (
-              <div key={dark ? "night" : "day"} className="pointer-events-none absolute inset-x-0 top-0 aspect-[520/580]" aria-hidden="true">
+              <div ref={fliers} key={dark ? "night" : "day"} className="pointer-events-none absolute inset-x-0 top-0 aspect-[520/580]" aria-hidden="true">
                 {dark ? (
                   FIREFLIES.map((f, i) => <Firefly key={i} {...f} />)
                 ) : (
                   <>
-                    <Butterfly color={COLORS[color].dot} start={0.6} speed={0.34} />
-                    <Butterfly color="#ffffff" stroke="#d9cec5" start={3.9} speed={-0.27} />
+                    <Butterfly color={COLORS[color].dot} start={0.6} speed={0.34} restiness={0.35} getYaw={getYaw} />
+                    <Butterfly color="#ffffff" stroke="#d9cec5" start={3.9} speed={-0.27} restiness={0.9} getYaw={getYaw} />
                   </>
                 )}
               </div>
             )}
             <p className="pointer-events-none relative z-30 m-0 flex justify-center px-1 sm:absolute sm:inset-x-0 sm:bottom-1 sm:px-0">
-              <span className="max-w-full rounded-full bg-card px-5 py-1.5 text-center font-hand text-lg leading-tight text-muted min-[380px]:text-xl sm:whitespace-nowrap sm:px-6 sm:py-2 sm:text-[22px] shadow-[0_4px_18px_rgba(80,50,20,.14)] dark:shadow-[0_4px_18px_rgba(0,0,0,.5)]">
+              <span className="max-w-full rounded-full bg-card px-5 py-1.5 text-center font-code text-[13px] font-semibold leading-tight text-muted min-[380px]:text-sm sm:whitespace-nowrap sm:px-6 sm:py-2.5 sm:text-[15px] shadow-[0_4px_18px_rgba(80,50,20,.14)] dark:shadow-[0_4px_18px_rgba(0,0,0,.5)]">
                 {mode === "qr" ? "Tap the code to gather a bouquet" : "Tap the bouquet to bloom a QR code"}
               </span>
             </p>

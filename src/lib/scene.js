@@ -5,11 +5,12 @@ export const H = 580;
 const QR = { x: 40, y: 70, s: 440 };
 const D = { cx: 260, cy: 266, rx: 190, ry: 158 }; // cy: how low the bouquet sits; raise it to show more of the pot, lower it to hide more
 const SHELLS = [1, 0.9, 0.8]; // three layers of flowers, so the dome is deep and full
-const VASE_COLS = 18; // motifs around the vase
+const VASE_COLS = 16; // motifs around the vase (a multiple of 4: the middle row carries the four flower marks)
 const VASE_EXTRA = 8; // extra pot height in pixels (0 = the old short pot); keep it small so the base stays clear of the caption pill under the canvas
 const VASE_K = (76 + VASE_EXTRA) / 76; // stretches the lace pattern rows to fit the taller pot
 const vy = (y) => 394 + (y - 394) * VASE_K;
 const COBALT = "#2f5be0";
+const BLUE = "#5C7DB8"; // the lace colour
 const TAU = Math.PI * 2;
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -188,7 +189,7 @@ function vasePath(ctx) {
   ctx.closePath();
 }
 
-// One lace diamond and one little six-petal rosette, drawn at the origin (the caller squeezes them as they roll round).
+// One lace diamond with a smaller diamond inside it, drawn at the origin (the caller squeezes them as they roll round).
 function diamond(ctx) {
   ctx.beginPath();
   ctx.moveTo(0, -6);
@@ -197,26 +198,103 @@ function diamond(ctx) {
   ctx.lineTo(-8, 0);
   ctx.closePath();
   ctx.stroke();
+  ctx.save();
+  ctx.lineWidth = 0.8;
   ctx.beginPath();
-  ctx.arc(0, 0, 1.5, 0, TAU);
+  ctx.moveTo(0, -3);
+  ctx.lineTo(4.2, 0);
+  ctx.lineTo(0, 3);
+  ctx.lineTo(-4.2, 0);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(0, 0, 1.1, 0, TAU);
   ctx.fill();
 }
 
-function rosette(ctx) {
-  for (let i = 0; i < 6; i++) {
+// Calls draw(ctx, i) for `count` evenly spaced spots round the pot, each moved to its place on the cylinder at height y
+// and squeezed as it rolls toward the edge. offset shifts the spots by that many spacings; spots on the far side are skipped.
+function around(ctx, yaw, count, offset, y, draw) {
+  const step = TAU / count;
+  for (let i = 0; i < count; i++) {
+    const a = (i + offset) * step + yaw; // angle round the pot; 0 = facing you
+    const c = Math.cos(a);
+    if (c <= 0.03) continue;
+    ctx.save();
+    ctx.translate(260 + 53 * Math.sin(a), y);
+    ctx.scale(c, 1);
+    ctx.globalAlpha = clamp(c * 2.2);
+    draw(ctx, i);
+    ctx.restore();
+  }
+}
+
+// The four flower marks on the pot, in the same order as FLOWERS: Tulip, Lily, Rose, Dahlia.
+// Each is drawn at the origin, about 18px tall, in the same blue as the lace.
+function tulipMark(ctx) {
+  ctx.beginPath();
+  ctx.moveTo(-5.5, -7);
+  ctx.bezierCurveTo(-5.5, 0, -3.5, 3, 0, 3);
+  ctx.bezierCurveTo(3.5, 3, 5.5, 0, 5.5, -7);
+  ctx.lineTo(2.8, -4.5);
+  ctx.lineTo(0, -8);
+  ctx.lineTo(-2.8, -4.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0, 3);
+  ctx.lineTo(0, 9);
+  ctx.stroke();
+}
+
+function lilyMark(ctx) {
+  for (let i = 0; i < 3; i++) {
     ctx.save();
     ctx.rotate((i * TAU) / 6);
     ctx.beginPath();
-    ctx.ellipse(0, -5.5, 2.6, 4.6, 0, 0, TAU);
+    ctx.ellipse(0, 0, 2.3, 8.5, 0, 0, TAU);
     ctx.fill();
     ctx.restore();
   }
   ctx.fillStyle = COBALT;
   ctx.beginPath();
-  ctx.arc(0, 0, 2.4, 0, TAU);
+  ctx.arc(0, 0, 1.9, 0, TAU);
   ctx.fill();
   ctx.fillStyle = "#5C7DB8";
 }
+
+function roseMark(ctx) {
+  ctx.beginPath();
+  ctx.arc(0, 0, 7.5, 0, TAU);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, 4.4, 0, TAU);
+  ctx.stroke();
+  ctx.fillStyle = COBALT;
+  ctx.beginPath();
+  ctx.arc(0, 0, 1.8, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = "#5C7DB8";
+}
+
+function dahliaMark(ctx) {
+  for (let i = 0; i < 4; i++) {
+    ctx.save();
+    ctx.rotate((i * TAU) / 8);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 1.7, 8.5, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.fillStyle = COBALT;
+  ctx.beginPath();
+  ctx.arc(0, 0, 2, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = "#5C7DB8";
+}
+
+const FLOWER_MARKS = [tulipMark, lilyMark, roseMark, dahliaMark];
 
 // A short cylinder vase: blue bands top and bottom, a lace-like blue-and-white pattern between.
 // The pattern wraps around the cylinder and turns with `yaw`; the light stays put, so it really looks like it rotates.
@@ -242,6 +320,9 @@ function vase(ctx, yaw = 0) {
   ctx.beginPath();
   ctx.ellipse(260, 372, 52, 6, 0, 0, TAU);
   ctx.fill();
+  ctx.strokeStyle = "#9DB2DA";
+  ctx.lineWidth = 1;
+  ctx.stroke();
 
   ctx.save();
   vasePath(ctx);
@@ -258,31 +339,87 @@ function vase(ctx, yaw = 0) {
   ctx.fillRect(200, 382, 120, 12);
   ctx.fillRect(200, 470 + VASE_EXTRA, 120, 14);
 
-  ctx.strokeStyle = "#8CA3CF";
+  // fine white edge lines and a string of pearls along both cobalt bands
+  ctx.strokeStyle = "rgba(255,255,255,.55)";
   ctx.lineWidth = 0.8;
-  for (const y of [399, 420, 440, 460].map(vy)) {
+  for (const y of [383.6, 392.4, 479.6, 490.4]) {
     ctx.beginPath();
     ctx.moveTo(200, y);
     ctx.lineTo(320, y);
     ctx.stroke();
   }
-  ctx.strokeStyle = "#5C7DB8";
-  ctx.fillStyle = "#5C7DB8";
+  ctx.fillStyle = "rgba(255,255,255,.92)";
+  for (const y of [388, 485]) {
+    around(ctx, yaw, VASE_COLS * 2, 0, y, (c) => {
+      c.beginPath();
+      c.arc(0, 0, 1.5, 0, TAU);
+      c.fill();
+    });
+  }
+
+  // hairline rules between the bands
+  ctx.strokeStyle = "#8CA3CF";
+  ctx.lineWidth = 0.8;
+  for (const y of [403, vy(420), vy(440), vy(460)]) {
+    ctx.beginPath();
+    ctx.moveTo(200, y);
+    ctx.lineTo(320, y);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = BLUE;
+  ctx.fillStyle = BLUE;
+  ctx.lineWidth = 1.1;
+
+  // a scalloped fringe hanging from the top band
+  around(ctx, yaw, VASE_COLS, 0, 394.5, (c) => {
+    c.beginPath();
+    c.moveTo(-6.5, 0);
+    c.quadraticCurveTo(0, 11, 6.5, 0);
+    c.stroke();
+    c.beginPath();
+    c.arc(0, 2.2, 1, 0, TAU);
+    c.fill();
+  });
+
+  // lotus petals standing on the bottom band
+  ctx.fillStyle = "rgba(92,125,184,.2)";
+  around(ctx, yaw, VASE_COLS, 0, 478, (c) => {
+    c.beginPath();
+    c.moveTo(-6.5, 0);
+    c.quadraticCurveTo(-6.5, -7, 0, -10);
+    c.quadraticCurveTo(6.5, -7, 6.5, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.beginPath();
+    c.moveTo(0, -1.5);
+    c.lineTo(0, -6.5);
+    c.stroke();
+  });
+
+  // three rows of lace: diamonds with a bead between each, and the four flower marks (each in a ring) in the middle row
+  ctx.strokeStyle = BLUE;
+  ctx.fillStyle = BLUE;
   ctx.lineWidth = 1.4;
-  const step = TAU / VASE_COLS;
   [410, 430, 450].map(vy).forEach((y, row) => {
-    for (let i = 0; i < VASE_COLS; i++) {
-      const a = i * step + (row % 2) * step * 0.5 + yaw; // angle round the vase; 0 = facing you
-      const c = Math.cos(a);
-      if (c <= 0.03) continue; // on the far side
-      ctx.save();
-      ctx.translate(260 + 53 * Math.sin(a), y);
-      ctx.scale(c, 1); // motifs squeeze together as they roll toward the edge
-      ctx.globalAlpha = clamp(c * 2.2);
-      if (row === 1 && i % 6 === 0) rosette(ctx);
-      else diamond(ctx);
-      ctx.restore();
-    }
+    around(ctx, yaw, VASE_COLS, (row % 2) * 0.5 + 0.5, y, (c) => {
+      c.beginPath();
+      c.arc(0, 0, 1.2, 0, TAU);
+      c.fill();
+    });
+    around(ctx, yaw, VASE_COLS, (row % 2) * 0.5, y, (c, i) => {
+      if (row === 1 && i % 4 === 0) {
+        c.save();
+        c.strokeStyle = "#8CA3CF";
+        c.lineWidth = 0.9;
+        c.beginPath();
+        c.arc(0, 0, 10.5, 0, TAU);
+        c.stroke();
+        c.restore();
+        FLOWER_MARKS[i / 4](c);
+      } else diamond(c);
+    });
   });
 
   const shade = ctx.createLinearGradient(206, 0, 314, 0);
