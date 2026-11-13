@@ -12,13 +12,16 @@ const DOME = { cx: 260, cy: 266, rx: 190, ry: 158 };
 // How the wings move in each phase: beats per second, how far they swing, and where they sit between open (1) and closed.
 const BACK_R = DOME.rx + 45; // how far out to the side it goes before swinging round behind the bouquet
 
-const FLAP = { freq: 3.4, amp: 0.34, mid: 0.66 }; // a burst of wingbeats
+const FLAP = { freq: 3, amp: 0.34, mid: 0.66 }; // a burst of wingbeats
 const GLIDE = { freq: 1, amp: 0.03, mid: 0.96 }; // wings held open
 const REST = { freq: 0.55, amp: 0.3, mid: 0.68 }; // slowly opening and closing on a flower
 
 // Is a spot on the canvas over the bouquet or its pot (with a margin for the flowers that stick out)?
 const overBouquet = (x, y) =>
   ((x - DOME.cx) / (DOME.rx + 30)) ** 2 + ((y - DOME.cy) / (DOME.ry + 30)) ** 2 < 1 || (y > 360 && Math.abs(x - DOME.cx) < 70);
+
+// Overall speed of the flying: 1 is the old pace, lower is slower and calmer.
+const PACE = 0.75;
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -39,13 +42,13 @@ const flowerAt = (f, yaw) => {
 //   back     goes round behind it (hidden by the flowers for a few seconds) and comes out on the other side
 // step(dt, t, yaw) moves it on by dt seconds and returns where it is and how it looks.
 export function createFlight({ seed = 0, speed = 0.35, restiness = 0.5, canLand = true } = {}) {
-  const sp = clamp(Math.abs(speed) / 0.3, 0.6, 1.5);
+  const sp = clamp(Math.abs(speed) / 0.3, 0.6, 1.5) * PACE;
   const s = {
     x: DOME.cx + 210 * Math.cos(seed),
     y: 220 + 110 * Math.sin(seed),
     vx: 0, vy: 0, heading: 0, scale: 1, front: true,
     mode: "fly", flower: null, restUntil: 0, restHeading: 0, giveUp: 0,
-    nextLand: rand(5, 9), nextBack: rand(10, 16), dartAt: rand(1.5, 3),
+    nextLand: rand(5, 9), nextBack: rand(25, 35), dartAt: rand(1.5, 3),
     dir: 1, backY: 235, backDur: 6, u: 0, offX: 0, offY: 0,
     flapping: true, flapUntil: rand(1, 2.5), phase: rand(0, TAU), ...FLAP,
   };
@@ -96,7 +99,7 @@ export function createFlight({ seed = 0, speed = 0.35, restiness = 0.5, canLand 
       params = FLAP;
       if (s.u >= 1) {
         s.mode = "fly";
-        s.nextBack = t + rand(14, 24);
+        s.nextBack = t + rand(35, 55); // trips round the back are rare, so it spends most of its time in front
         s.nextLand = Math.max(s.nextLand, t + 3);
       }
     } else {
@@ -106,29 +109,29 @@ export function createFlight({ seed = 0, speed = 0.35, restiness = 0.5, canLand 
         tx = f.x;
         ty = f.y;
         const d = Math.hypot(tx - s.x, ty - s.y);
-        cruise = clamp(d * 2, 40, 190); // purposeful, then slows down as it arrives
+        cruise = clamp(d * 2, 40, 190) * PACE; // purposeful, then slows down as it arrives
         if (f.z < 0.2 || t > s.giveUp) {
           s.mode = "fly";
           s.nextLand = t + rand(4, 8);
         } else if (d < 12) {
           s.mode = "rest";
-          s.restUntil = t + rand(3.5, 7) * (0.8 + restiness * 0.6);
+          s.restUntil = t + rand(6, 11) * (0.8 + restiness * 0.6); // stays on its flower for a good while
           s.restHeading = rand(-0.4, 0.4);
         }
       } else if (s.mode === "swing") {
         tx = DOME.cx - s.dir * BACK_R;
         ty = s.backY;
         const d = Math.hypot(tx - s.x, ty - s.y);
-        cruise = clamp(d * 2, 60, 160);
+        cruise = clamp(d * 2, 60, 160) * PACE;
         if (d < 30) {
           s.mode = "back";
           s.u = 0;
-          s.backDur = rand(5, 7);
+          s.backDur = rand(5, 7) / PACE;
           s.offX = s.x - tx;
           s.offY = s.y - ty;
         } else if (t > s.giveUp) {
           s.mode = "fly";
-          s.nextBack = t + rand(8, 12);
+          s.nextBack = t + rand(20, 30);
         }
       } else {
         // a slow, looping target that the butterfly chases and overshoots, so its path curves and doubles back
@@ -161,8 +164,8 @@ export function createFlight({ seed = 0, speed = 0.35, restiness = 0.5, canLand 
         s.vy += (Math.sin(ang) * cruise * mul - s.vy) * k;
         if (s.mode === "fly" && t > s.dartAt) {
           const a = rand(0, TAU); // a sudden dart in a new direction
-          s.vx += Math.cos(a) * 60;
-          s.vy += Math.sin(a) * 60;
+          s.vx += Math.cos(a) * 60 * PACE;
+          s.vy += Math.sin(a) * 60 * PACE;
           s.dartAt = t + rand(2, 5);
         }
         s.x += s.vx * dt;
