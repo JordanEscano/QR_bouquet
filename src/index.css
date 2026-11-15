@@ -32,6 +32,17 @@
   --color-danger: #ff8f84;
 }
 
+/* Night-mode logo: its outlines are black, so a thin light edge (four stacked 1px shadows) keeps it readable on the dark page. */
+:root.dark .logo-night {
+  filter: drop-shadow(1.5px 0 0 #f3e9e0) drop-shadow(-1.5px 0 0 #f3e9e0)
+    drop-shadow(0 1.5px 0 #f3e9e0) drop-shadow(0 -1.5px 0 #f3e9e0);
+}
+
+/* One page, no scrolling, when the layout is side by side. Narrow screens stack and may scroll so nothing is cut off. */
+@media (min-width: 1000px) {
+  html, body, #root { height: 100%; overflow: hidden; }
+}
+
 body {
   margin: 0;
   background: var(--color-paper);

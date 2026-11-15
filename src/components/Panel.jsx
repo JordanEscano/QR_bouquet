@@ -96,7 +96,7 @@ const outline = `flex min-h-[52px] cursor-pointer items-center justify-center ga
 
 export default function Panel({ draft, onDraft, problem, flower, onFlower, color, onColor, onFile, onCopy, onDownload }) {
   return (
-    <aside className="flex w-full min-[1000px]:self-center max-w-[460px] flex-col gap-7 rounded-[32px] border border-line bg-card p-6 shadow-[0_24px_60px_rgba(80,50,20,.12)] sm:p-7">
+    <aside className="flex w-full max-w-[460px] flex-col gap-7 rounded-[32px] border border-line bg-card p-6 shadow-[0_24px_60px_rgba(80,50,20,.12)] sm:p-7 min-[1000px]:max-h-full min-[1000px]:self-center min-[1000px]:overflow-y-auto [@media(min-width:1000px)_and_(max-height:820px)]:gap-4 [@media(min-width:1000px)_and_(max-height:820px)]:p-5">
       <div className="flex flex-col gap-2.5">
         <label htmlFor="source" className={label}>Link or text</label>
         <div

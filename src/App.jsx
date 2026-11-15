@@ -10,12 +10,14 @@ import { COLORS, FLOWERS } from "./lib/palettes";
 
 const readHash = () => Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
 
+// The lily logo. Its outlines are black, so in night mode it gets a thin light outline (see .logo-night in index.css)
+// instead of a plate behind it. It stays a transparent sticker on the dark page.
 function Logo() {
   return (
     <img
       src="/logo.png"
       alt="Bloomcode Logo"
-      className="h-10 w-10 object-contain"
+      className="logo-night h-14 w-auto object-contain min-[1000px]:h-[4.5rem] [@media(max-height:700px)]:h-12"
     />
   );
 }
@@ -168,20 +170,20 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-paper transition-colors duration-500">
-      <header className="flex items-center justify-between px-6 pt-6 md:px-12">
-        <div className="flex items-center gap-2.5 text-lg font-bold"><Logo />Bloomcode</div>
+    <div className="flex min-h-dvh flex-col bg-paper transition-colors duration-500 min-[1000px]:h-dvh min-[1000px]:overflow-hidden">
+      <header className="flex shrink-0 items-center justify-between px-6 pt-4 md:px-12">
+        <Logo />
         <ThemeToggle dark={dark} onToggle={() => setDark((d) => !d)} />
       </header>
 
-      <main className="flex flex-wrap items-start justify-center gap-10 px-6 pb-16 pt-2 md:px-12">
+      <main className="flex flex-wrap items-start justify-center gap-8 px-6 pb-8 pt-2 md:px-12 min-[1000px]:min-h-0 min-[1000px]:flex-1 min-[1000px]:flex-nowrap min-[1000px]:items-stretch min-[1000px]:pb-6">
         <section
-          className={`relative flex min-w-0 flex-1 basis-[480px] flex-col items-center rounded-3xl transition-shadow ${drag ? "ring-4 ring-sun/40" : ""}`}
+          className={`relative flex min-w-0 flex-1 basis-[480px] flex-col items-center rounded-3xl transition-shadow min-[1000px]:min-h-0 min-[1000px]:basis-0 min-[1000px]:justify-center ${drag ? "ring-4 ring-sun/40" : ""}`}
           onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
           onDragLeave={() => setDrag(false)}
           onDrop={(e) => { e.preventDefault(); setDrag(false); readFile(e.dataTransfer.files?.[0]); }}
         >
-          <div className="relative w-full max-w-[580px]">
+          <div className="relative w-full max-w-[580px] min-[1000px]:aspect-[520/580] min-[1000px]:h-full min-[1000px]:max-h-[640px] min-[1000px]:w-auto min-[1000px]:max-w-full">
             <div className="relative z-10">
             <Stage ref={stage} scene={good.current} sprites={sprites} mode={mode} onToggle={() => setMode((m) => (m === "qr" ? "bouquet" : "qr"))} />
             </div>
